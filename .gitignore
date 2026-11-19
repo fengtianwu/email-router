@@ -1,1 +1,4 @@
-MAIL_ROUTES.json
+*
+!email-router.js
+!README.md
+!LICENSE
