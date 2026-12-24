@@ -115,6 +115,13 @@ async function handleReply(message, env, to, matched, cfg) {
   const domain = replyFrom.split("@")[1] || "localhost";
   const origId = message.headers.get("message-id") || "";
 
+  // 附件内容转 base64(UTF-8),每 76 字符换行
+  const bytes = new TextEncoder().encode(payload);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  const b64 = btoa(bin).replace(/.{1,76}/g, "$&\r\n").trimEnd();
+
+  const boundary = "b_" + crypto.randomUUID().replace(/-/g, "");
   const lines = [
     `From: <${replyFrom}>`,
     `To: <${sender}>`,
@@ -126,11 +133,21 @@ async function handleReply(message, env, to, matched, cfg) {
   }
   lines.push(
     `MIME-Version: 1.0`,
+    `Content-Type: multipart/mixed; boundary="${boundary}"`,
+    ``,
+    `--${boundary}`,
     `Content-Type: text/plain; charset=utf-8`,
     ``,
-    `Hello, here is today's memo:`,
+    `Hello, the memo is attached. Please have a look.`,
     ``,
-    payload,
+    `--${boundary}`,
+    `Content-Type: text/plain; charset=utf-8; name="memo.txt"`,
+    `Content-Disposition: attachment; filename="memo.txt"`,
+    `Content-Transfer-Encoding: base64`,
+    ``,
+    b64,
+    ``,
+    `--${boundary}--`,
     ``
   );
 
